@@ -1,0 +1,7 @@
+# caddy image 的 build context 是專案根目錄，只需要 frontend/ 與 Caddyfile
+.env
+.git
+backend
+scripts
+frontend/node_modules
+frontend/dist

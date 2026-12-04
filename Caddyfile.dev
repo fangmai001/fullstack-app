@@ -1,0 +1,10 @@
+# 本機開發（由 compose.override.yaml 掛載）：前端轉給 Vite dev server 以支援熱重載
+{$SITE_ADDRESS} {
+	handle /api/* {
+		reverse_proxy backend:8000
+	}
+
+	handle {
+		reverse_proxy frontend:5173
+	}
+}

@@ -1,0 +1,9 @@
+# 用 `crontab -e` 加入（路徑依實際位置調整；主機時區請設為 Asia/Taipei 或自行換算）
+APP=/home/ubuntu/fullstack-app
+
+# 每日 03:00 資料庫備份，保留 14 天
+0 3 * * *  $APP/scripts/backup.sh >> $HOME/backups/backup.log 2>&1
+# 每週日 03:30 同步備份到 R2
+30 3 * * 0 $APP/scripts/backup-sync.sh >> $HOME/backups/backup.log 2>&1
+# 每日 04:00 清理超過 24 小時未完成的上傳、過期 session
+0 4 * * *  cd $APP && docker compose -f compose.yaml exec -T backend python -m app.cleanup >> $HOME/backups/cleanup.log 2>&1
