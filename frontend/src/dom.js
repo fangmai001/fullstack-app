@@ -22,3 +22,11 @@ export function formatSize(bytes) {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
+
+const timeFormat = new Intl.DateTimeFormat('zh-TW', {
+  month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
+})
+
+export function formatTime(iso) {
+  return timeFormat.format(new Date(iso))
+}

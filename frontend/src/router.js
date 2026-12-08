@@ -1,11 +1,32 @@
 import { fetchMe } from './api.js'
 
-const routes = new Map()
+const routes = []
+let fallback
 let root
+let cleanup // 目前頁面回傳的清理函式，換頁前呼叫
 let currentUser // undefined = 尚未查詢；null = 未登入
 
+/** 註冊路由。路徑可含參數，如 '/notes/:id'；'*' 為找不到頁面。 */
 export function route(path, view, { auth = true } = {}) {
-  routes.set(path, { view, auth })
+  if (path === '*') fallback = { view, auth, params: {} }
+  else routes.push({ parts: path.split('/'), view, auth })
+}
+
+function match(path) {
+  const parts = path.split('/')
+  for (const r of routes) {
+    if (r.parts.length !== parts.length) continue
+    const params = {}
+    const ok = r.parts.every((p, i) => {
+      if (p.startsWith(':')) {
+        params[p.slice(1)] = decodeURIComponent(parts[i])
+        return parts[i] !== ''
+      }
+      return p === parts[i]
+    })
+    if (ok) return { ...r, params }
+  }
+  return fallback
 }
 
 export function navigate(path, { replace = false } = {}) {
@@ -20,7 +41,7 @@ export function setUser(user) {
 
 async function render() {
   const path = location.pathname
-  const r = routes.get(path) ?? routes.get('*')
+  const r = match(path)
 
   if (currentUser === undefined) {
     try {
@@ -34,8 +55,11 @@ async function render() {
   if (r.auth && !currentUser) return navigate('/login', { replace: true })
   if (path === '/login' && currentUser) return navigate('/', { replace: true })
 
+  cleanup?.()
+  cleanup = null
   root.replaceChildren()
-  await r.view(root, { user: currentUser })
+  const ret = await r.view(root, { user: currentUser, params: r.params })
+  if (typeof ret === 'function') cleanup = ret
 }
 
 export function start(el) {
