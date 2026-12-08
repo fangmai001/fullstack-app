@@ -3,9 +3,11 @@ import { h } from './dom.js'
 import { route, start } from './router.js'
 import { homeView } from './views/home.js'
 import { loginView } from './views/login.js'
+import { noteView } from './views/note.js'
 
 route('/', homeView)
 route('/login', loginView, { auth: false })
+route('/notes/:id', noteView)
 route('*', (root) =>
   root.append(
     h('main', { class: 'login' },

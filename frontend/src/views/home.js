@@ -1,6 +1,7 @@
-import { api, logout, uploadToStorage } from '../api.js'
-import { formatSize, h } from '../dom.js'
-import { navigate, setUser } from '../router.js'
+import { api, uploadToStorage } from '../api.js'
+import { formatSize, formatTime, h } from '../dom.js'
+import { navigate } from '../router.js'
+import { topbar } from './layout.js'
 
 export async function homeView(root, { user }) {
   const status = h('p', { class: 'status' })
@@ -84,24 +85,36 @@ export async function homeView(root, { user }) {
     }
   }
 
-  async function onLogout() {
+  // ── 筆記 ──
+  const notesList = h('ul', { class: 'files notes' })
+  const newNoteBtn = h('button', { class: 'btn primary', onclick: createNote }, '新增筆記')
+
+  async function refreshNotes() {
+    const notes = await api('/notes')
+    notesList.replaceChildren(
+      ...(notes.length
+        ? notes.map((n) =>
+            h('li', {},
+              h('a', { class: 'name', href: `/notes/${n.id}`, 'data-link': true }, noteTitle(n)),
+              h('span', { class: 'meta' }, formatTime(n.updated_at)),
+            ))
+        : [h('li', { class: 'empty' }, '還沒有筆記')]),
+    )
+  }
+
+  async function createNote() {
+    newNoteBtn.disabled = true
     try {
-      await logout()
-    } finally {
-      setUser(null)
-      navigate('/login', { replace: true })
+      const n = await api('/notes', { method: 'POST', body: {} })
+      navigate(`/notes/${n.id}`)
+    } catch (e) {
+      newNoteBtn.disabled = false
+      setStatus(e.message, true)
     }
   }
 
   root.append(
-    h('header', { class: 'topbar' },
-      h('strong', {}, 'fullstack-app'),
-      h('div', { class: 'user' },
-        user.picture && h('img', { src: user.picture, alt: '', referrerpolicy: 'no-referrer' }),
-        h('span', {}, user.name || user.email),
-        h('button', { class: 'btn', onclick: onLogout }, '登出'),
-      ),
-    ),
+    topbar(user),
     h('main', { class: 'container' },
       h('section', { class: 'card' },
         h('h2', {}, '上傳檔案'),
@@ -110,14 +123,23 @@ export async function homeView(root, { user }) {
         status,
       ),
       h('section', { class: 'card' }, h('h2', {}, '我的檔案'), list),
+      h('section', { class: 'card' },
+        h('div', { class: 'card-head' }, h('h2', {}, '我的筆記'), newNoteBtn),
+        notesList,
+      ),
     ),
   )
 
   try {
     limits = await api('/files/limits')
     fileInput.setAttribute('accept', limits.allowed_types.join(','))
-    await refresh()
+    await Promise.all([refresh(), refreshNotes()])
   } catch (e) {
     setStatus(e.message, true)
   }
+}
+
+/** 列表顯示用標題：有標題用標題，否則用內文第一行。 */
+function noteTitle(n) {
+  return n.title || n.preview.split('\n').find((l) => l.trim())?.trim() || '未命名筆記'
 }

@@ -89,6 +89,15 @@ fullstack-app/
 - **允許類型**：JPEG、PNG、GIF、WebP、PDF（`backend/app/storage.py` 的 `ALLOWED_TYPES`）。
 - **清理**：每日排程刪除超過 24 小時仍未完成上傳的紀錄與物件（`python -m app.cleanup`，同時清除過期 session；排程見 `scripts/crontab.example`）。
 
+## 筆記
+
+純文字筆記，存在 PostgreSQL `notes` 表（不經過 R2），每人可建立多則，只看得到自己的。
+
+- **API**：`GET/POST /api/notes`、`GET/PUT/DELETE /api/notes/{id}`。列表只回前 100 字預覽。
+- **前端**：首頁「我的筆記」列出各則；點進 `/notes/{id}` 編輯，停止輸入 1 秒自動保存，`Ctrl+S` 立即保存，未保存時關閉頁面會提醒。
+- **衝突處理**：`PUT` 須帶上次取得的 `updated_at`，與資料庫不同（例如另一個分頁改過）回 `409`，前端停止保存並提示重新整理，不會互相覆蓋。
+- **上限**：標題 200 字、內文 100,000 字。
+
 ## 開發
 
 ```bash
